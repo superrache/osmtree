@@ -8,6 +8,7 @@ import { SelectedFeatureContext } from './contexts'
 import { combinations, naturalTypes } from './consts'
 import { EditingProperties } from './EditingProperties'
 import { lang, localizedSpeciesKey, t } from './i18n'
+import { getIdentificationPosition } from './position'
 
 const IdentifierTab = () => {
     const maxResults = 12
@@ -17,6 +18,7 @@ const IdentifierTab = () => {
     const [isLoading, setIsLoading] = useState<boolean>(false)
     const [identifyError, setIdentifyError] = useState<boolean>(false)
     const [candidates, setCandidates] = useState<PlantNetCandidate[]>([])
+    const [floraTitle, setFloraTitle] = useState<string | null>(null) // flora used by the last identification
     // type and combinations chosen without selection (applied to a feature created by an identification)
     const [lastNaturalType, setLastNaturalType] = useState<string>(Object.keys(naturalTypes)[0])
     const [selectedCombinations, setSelectedCombinations] = useState<Record<string, string>>({})
@@ -79,12 +81,19 @@ const IdentifierTab = () => {
         setIsLoading(true)
         setIdentifyError(false)
         setCandidates([])
+        setFloraTitle(null)
         try {
             // common names in the user's language, written to species:<lang>
             const form = new FormData()
             form.append('organs', params.organ) // only one, TODO: could be several
             form.append('image', params.pictureFile)
             form.append('lang', lang)
+            // the closest regional flora is used by the Worker (device position, else map center)
+            const position = await getIdentificationPosition()
+            if (position !== null) {
+                form.append('lat', String(position.lat))
+                form.append('lon', String(position.lng))
+            }
 
             const response = await fetch(getApiUrl('plantnet-identify'), {
                 method: 'post',
@@ -125,6 +134,7 @@ const IdentifierTab = () => {
             }
             // apply candidates to CandidateChoice
             setCandidates(tmpCandidates)
+            setFloraTitle(typeof data.project?.title === 'string' && data.project.title !== '' ? data.project.title : t('identify.floraAll'))
         } catch (error) {
             console.error('Identify error', error)
             setIdentifyError(true)
@@ -235,6 +245,7 @@ const IdentifierTab = () => {
 
                 { isLoading && <div>{t('identify.inProgress')}</div>}
                 { identifyError && <div>{t('identify.error')}</div>}
+                { floraTitle !== null && <div className='identify_flora'>{t('identify.flora', { flora: floraTitle })}</div>}
 
                 <CandidateChoice
                     candidates={candidates}

@@ -47,3 +47,9 @@
 .thing img {
   width: 100%;
 }
+
+.identify_flora {
+  font-size: 0.85em;
+  opacity: 0.8;
+  margin: 4px 0;
+}
