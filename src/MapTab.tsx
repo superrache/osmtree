@@ -51,6 +51,7 @@ import { FeatureMarker } from './FeatureMarker'
 import { FeatureMarkersContext, MapContext, OSMConnectionContext, SelectedFeatureContext, UploadedContext } from './contexts'
 import { EditingProperties } from './EditingProperties'
 import { getOverpassData } from './Overpass'
+import { setDevicePosition, setMapCenter } from './position'
 
 setWorkerUrl(maplibreWorkerUrl)
 
@@ -159,6 +160,7 @@ const MapTab = ({mapTabRef, focusFeatureRef}: MapTabParams) => {
         if (map && map.current) {
             map.current.on('moveend', onMapMove)
             map.current.on('click', unselectFeature)
+            setMapCenter(map.current.getCenter()) // fallback position for the Pl@ntNet flora
 
             if (window.DeviceOrientationEvent) {
                 // absolute (north) orientation: Chrome only gives it with deviceorientationabsolute,
@@ -223,6 +225,7 @@ const MapTab = ({mapTabRef, focusFeatureRef}: MapTabParams) => {
 
     // wait for the end of the moves before requesting data
     const onMapMove = () => {
+        if (map.current) setMapCenter(map.current.getCenter())
         clearTimeout(moveTimer.current)
         moveTimer.current = setTimeout(loadVisibleData, moveDebounceMs)
     }
@@ -549,12 +552,17 @@ const MapTab = ({mapTabRef, focusFeatureRef}: MapTabParams) => {
             })
             map.current.addControl(scale)
 
-            map.current.addControl(new GeolocateControl({
+            const geolocate = new GeolocateControl({
                 positionOptions: {
                     enableHighAccuracy: true
                 },
                 trackUserLocation: true
-            }))
+            })
+            // device position, used to pick the Pl@ntNet flora
+            geolocate.on('geolocate', (position) => {
+                setDevicePosition({ lng: position.coords.longitude, lat: position.coords.latitude })
+            })
+            map.current.addControl(geolocate)
 
             map.current.on('load', onMapLoad)
         }

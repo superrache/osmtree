@@ -136,6 +136,12 @@ const fr = {
     'identify.button': 'Identifier avec Pl@ntNet',
     'identify.plantnetMention': "Le service utilisé pour l'identification par image des espèces végétales est basé sur l'API de reconnaissance Pl@ntNet, régulièrement mise à jour",
     'identify.score': 'fiabilité : {score} %',
+    'identify.flora': 'Flore : {flora}',
+    'identify.removePhoto': 'Retirer la photo',
+    'identify.maxPhotos': '{max} photos au maximum',
+    'identify.nextPhotosOrgan': 'Organe des prochaines photos',
+    'identify.selectedPhotoOrgan': 'Organe de la photo sélectionnée',
+    'identify.floraAll': 'toutes les flores',
 
     // upload
     'upload.connected': 'Connecté à',
@@ -266,6 +272,12 @@ const en: Messages = {
     'identify.button': 'Identify with Pl@ntNet',
     'identify.plantnetMention': 'The image-based plant species identification service is based on the Pl@ntNet recognition API, regularly updated',
     'identify.score': 'score: {score}%',
+    'identify.flora': 'Flora: {flora}',
+    'identify.removePhoto': 'Remove the photo',
+    'identify.maxPhotos': '{max} photos at most',
+    'identify.nextPhotosOrgan': 'Organ of the next photos',
+    'identify.selectedPhotoOrgan': 'Organ of the selected photo',
+    'identify.floraAll': 'all floras',
 
     'upload.connected': 'Connected to',
     'upload.loginRequired': 'An {osm} account is required to edit the data.',

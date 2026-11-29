@@ -1,30 +1,110 @@
+/* camera button and photos share the same height; the whole row is centered,
+   the photos scroll horizontally once it is wider than the screen */
 .pictures {
+  --picture-size: 70px;
+  --picture-room: 10px; /* around the photos: remove buttons and selection outline */
   display: flex;
+  align-items: center;
   justify-content: center;
-  height: 50px;
-  margin: 20px;
-  position: relative;
-  margin-bottom: 25px;
+  margin: 10px 10px 0;
 }
 
 .camera {
-  margin-top: 0px;
-  margin-bottom: 10px;
+  flex: none;
 }
 
 #camera_input {
   display: none;
 }
 
-.camera_label {
-  padding-left: 10px;
-  padding-right: 10px;
-  padding-bottom: 5px;
-  padding-top: 45px;
+.camera_button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--picture-size);
+  height: var(--picture-size);
+  margin: var(--picture-room) 0; /* same height as the photos list */
+  border-radius: 6px;
+  background-color: #1a4c40;
+  cursor: pointer;
 }
 
-.picture-preview {
-  margin: 0px 10px;
+.camera_button img {
+  width: 50px;
+}
+
+.camera_button:hover {
+  background-color: #ff9454;
+  outline: solid 1px white;
+}
+
+.camera_button_disabled {
+  cursor: default;
+  background-color: #777;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.picture_list {
+  display: flex;
+  gap: var(--picture-room);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--picture-room);
+  min-width: 0;
+}
+
+.picture_preview {
+  flex: none;
+  position: relative;
+  width: var(--picture-size);
+  height: var(--picture-size);
+  border-radius: 6px;
+  outline: solid 3px transparent;
+  cursor: pointer;
+}
+
+.picture_selected {
+  outline-color: #ff9454;
+}
+
+.picture_image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.picture_organ {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background-color: rgba(26, 76, 64, 0.85);
+}
+
+.picture_remove {
+  position: absolute;
+  top: -8px; /* within --picture-room */
+  right: -8px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 16px;
+  line-height: 24px;
+  background-color: #c73850;
+}
+
+.pictures_hint {
+  font-size: 0.85em;
+  opacity: 0.8;
 }
 
 .plantnet_mention {

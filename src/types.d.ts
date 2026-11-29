@@ -1,6 +1,6 @@
 import type { Feature as GeoJSONFeature, Point } from "geojson"
 import { EditingProperties } from "./EditingProperties"
-import { FeatureMarker } from "./FeatureMarker"
+import type { FeatureMarker } from "./FeatureMarker"
 import type { osmAuth } from "osm-auth"
 
 export type Tab = {
@@ -22,13 +22,17 @@ export type Organ = {
     label: string
   }
   
-export type PlantNetIdentifyParams = {
-    pictureFile: File
+export type PlantNetPhoto = {
+    file: File
     organ: string
 }
 
+export type PlantNetIdentifyParams = {
+    photos: PlantNetPhoto[] // 1 to 5, each with its organ
+}
+
 export type PlantNetIdentifyFormProps = {
-    onIdentify: (params: IdentifyParams) => void
+    onIdentify: (params: PlantNetIdentifyParams) => void
     isLoading: boolean
 }
 
