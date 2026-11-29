@@ -85,8 +85,11 @@ const IdentifierTab = () => {
         try {
             // common names in the user's language, written to species:<lang>
             const form = new FormData()
-            form.append('organs', params.organ) // only one, TODO: could be several
-            form.append('image', params.pictureFile)
+            // one organ per image, in the same order
+            for (const photo of params.photos) {
+                form.append('organs', photo.organ)
+                form.append('image', photo.file)
+            }
             form.append('lang', lang)
             // the closest regional flora is used by the Worker (device position, else map center)
             const position = await getIdentificationPosition()

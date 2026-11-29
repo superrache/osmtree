@@ -10,7 +10,8 @@ interface Env {
     PLANTNET_API_KEY: string
 }
 
-const MAX_FILE_SIZE = 12 * 1024 * 1024 // 12 MB
+const MAX_FILE_SIZE = 12 * 1024 * 1024 // 12 MB per image
+const MAX_IMAGES = 5 // Pl@ntNet limit
 const IMAGE_NAME_REGEX = /\.(jpe?g|png)$/i // Pl@ntNet accepts only png and jpeg files
 const PLANTNET_API = 'https://my-api.plantnet.org/v2'
 const DEFAULT_PROJECT = { id: 'all', title: '' }
@@ -59,10 +60,13 @@ const findProject = async (lat: number, lon: number, lang: string, env: Env): Pr
     }
 }
 
-const identify = async (project: string, organs: string, image: File, lang: string, env: Env) => {
+const identify = async (project: string, organs: string[], images: File[], lang: string, env: Env) => {
+    // one organ per image, in the same order
     const form = new FormData()
-    form.append('organs', organs)
-    form.append('images', image, image.name)
+    images.forEach((image, i) => {
+        form.append('organs', organs[i])
+        form.append('images', image, image.name)
+    })
 
     const url = new URL(`${PLANTNET_API}/identify/${encodeURIComponent(project)}`)
     url.searchParams.set('api-key', env.PLANTNET_API_KEY)
@@ -80,37 +84,44 @@ const plantnetIdentify = async (request: Request, env: Env): Promise<Response> =
         return Response.json({ error: 22, data: { message: 'server misconfiguration' } })
     }
 
-    let organs: string, lang: string, image: File, lat: number | undefined, lon: number | undefined
+    let organs: string[], lang: string, images: File[], lat: number | undefined, lon: number | undefined
     try {
         const body = await request.formData()
-        const organsValue = body.get('organs')
+        const organsValues = body.getAll('organs')
         const langValue = body.get('lang')
-        const imageValue = body.get('image')
-        if (typeof organsValue !== 'string' || organsValue === '') throw new Error('organs required')
+        const imageValues = body.getAll('image')
         if (typeof langValue !== 'string' || langValue === '') throw new Error('lang required')
-        if (!(imageValue instanceof File)) throw new Error('image file required')
-        if (!IMAGE_NAME_REGEX.test(imageValue.name)) throw new Error('only jpeg and png images are allowed')
-        if (imageValue.size > MAX_FILE_SIZE) throw new Error('image too large')
+        if (imageValues.length === 0 || imageValues.length > MAX_IMAGES) throw new Error(`1 to ${MAX_IMAGES} images required`)
+        if (organsValues.length !== imageValues.length) throw new Error('one organ per image required')
+        for (const organ of organsValues) {
+            if (typeof organ !== 'string' || organ === '') throw new Error('organs required')
+        }
+        for (const image of imageValues) {
+            if (!(image instanceof File)) throw new Error('image file required')
+            if (!IMAGE_NAME_REGEX.test(image.name)) throw new Error('only jpeg and png images are allowed')
+            if (image.size > MAX_FILE_SIZE) throw new Error('image too large')
+        }
         lat = parseCoordinate(body.get('lat'), 90)
         lon = parseCoordinate(body.get('lon'), 180)
-        organs = organsValue
+        organs = organsValues as string[]
         lang = langValue
-        image = imageValue
+        images = imageValues as File[]
     } catch (error) {
         console.error('plantnet-identify bad request:', error)
         return Response.json({ error: 20 })
     }
 
     const project = lat !== undefined && lon !== undefined ? await findProject(lat, lon, lang, env) : DEFAULT_PROJECT
-    console.log(`plantnet identification type ${organs} lang ${lang} project ${project.id} for an image of ${image.size}B`)
+    const totalSize = images.reduce((size, image) => size + image.size, 0)
+    console.log(`plantnet identification organs ${organs.join(',')} lang ${lang} project ${project.id} for ${images.length} image(s) of ${totalSize}B`)
 
     try {
-        let result = await identify(project.id, organs, image, lang, env)
+        let result = await identify(project.id, organs, images, lang, env)
         let usedProject = project
         // 404: no species found in the regional flora (e.g. an exotic ornamental tree), try all the floras
         if (result.response.status === 404 && project.id !== DEFAULT_PROJECT.id) {
             console.log(`no result in ${project.id}, trying all the floras`)
-            result = await identify(DEFAULT_PROJECT.id, organs, image, lang, env)
+            result = await identify(DEFAULT_PROJECT.id, organs, images, lang, env)
             usedProject = DEFAULT_PROJECT
         }
         const { response, data } = result
